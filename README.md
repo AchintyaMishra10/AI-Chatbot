@@ -1,68 +1,82 @@
 # Mishirji Ka Bot
 
-**[Explore the chat interface](src/app/index.tsx)** · [View the API route](src/app/api/chat+api.ts) · [Browse the tests](tests/chat-api.test.mjs)
+**[Open Mishirji on Render](https://mishirji-chat.onrender.com/)** · [Chat screen](src/app/index.tsx) · [Built-in tools](src/lib/actions.ts) · [Model integration](src/lib/assistant.ts)
 
-Mishirji Ka Bot is a conversation app for Android, iOS and the web. It combines a React Native chat screen with an Expo server route that can request answers from OpenRouter or OpenAI. You can start from a suggested question, type your own message or switch to a built-in demonstration that works without a provider account.
+Mishirji is a personal assistant for writing, studying and getting small tasks done. Ask for a draft, give it a paragraph to explain, or turn a plan into a checklist you can revisit. The same message box handles all three. A label above each answer tells you whether a built-in tool or a language model produced it.
 
-The project explores what happens around an AI response. How do you help someone start a conversation? What should the screen show while an answer is loading? If a request fails, can the user try it again without typing the question twice? These decisions shape the interface as much as the answer itself.
+## Try a two-minute walkthrough
 
-**Demo availability:** The repository includes a sample-reply mode. There is currently no public Render deployment for this project. The examples below show what the built-in demo does and how it differs from a configured live session.
+Start with **Create a checklist: Review notes, Walk, Prepare slides**. Open **Tasks** in the top bar. Check the first item, then return to chat and type **Show my tasks**. The first item should be marked complete. Try **Reopen task 1** and check the counter again. This exercise works immediately without signing in or downloading an AI model.
 
-## Two ways to use the app
+Next, ask **Calculate 18% of 2250**. You should see 405. Change the amount or try a different expression. The calculator evaluates the numbers you give it. You can use parentheses to make the order of operations clear.
 
-| Feature | Demo mode | Live chat |
+Finally, choose an AI mode and try **Write a thank-you email after a web development interview. Mention our conversation about mobile accessibility. Keep it under 80 words.** Read the result and ask **Make the opening warmer and drop the last sentence.** Keeping the follow-up in the same chat gives the model the original draft to work with.
+
+## Choosing how to get an answer
+
+| Option | Good for | What you need |
 | --- | --- | --- |
-| Reply source | A small set of predefined examples | A model accessed through the server |
-| Provider credentials | None required | Configured on the server |
-| Conversation context | Each reply follows keyword rules | Recent messages accompany the current question |
-| Network request for a reply | None | A request to the chat API |
-| Best use | Exploring the layout, controls and message flow | Asking questions and following up on generated answers |
+| Built-in tools | Arithmetic, unit conversions, checklists, word counts, local date and time | The loaded app |
+| Device AI | Short drafts, questions and experiments with a small model | A compatible browser, memory and an initial download |
+| Cloud AI | More demanding writing, programming and reasoning requests | Internet access and a Puter account with available usage |
 
-The chat screen initially selects live mode. Choose **Switch to demo** to explore the sample responses. The mode indicator changes, and assistant messages carry a demo label. Switching back to live chat also starts a new conversation.
+### Device AI
 
-The separation is intentional. Suppose you try a sample writing prompt, then decide to ask a provider for a personal message. The example conversation stays out of the request. You begin with a clean thread and choose what information to include.
+Device AI is selected when the website opens. When a question first needs the model, the app asks before downloading about 540 MB of model and runtime files. Choose **Download and answer** on a suitable connection. You can cancel and continue using the built-in tools. A desktop or laptop with free memory is a good place to try the first download.
 
-## Try the three starter prompts
+The browser runs [Qwen2.5-0.5B-Instruct](https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct) through Transformers.js in a separate worker. The worker sends progress updates and streams the answer back to the page. Your device does the computation. Speed depends on the processor, available memory and length of the conversation. Browser storage policies determine whether downloaded files can be reused later.
 
-The welcome screen asks *What’s on your mind?* and offers three ways to begin. Selecting a card sends the corresponding prompt. You can also enter text directly in the composer.
+This is a compact model. It can lose track of details or give an incorrect answer with confidence. Short prompts with a concrete outcome usually work best. For example, give it a sentence and ask for a shorter version. If the response misses something, quote the relevant line and ask about that line directly. Check facts, dates and generated code before using them.
 
-### Make something
+### Cloud AI
 
-The first card asks for help brainstorming a new project. In demo mode, the reply suggests a daily learning journal, a personal expense tracker or a study planner. It then encourages you to choose an audience.
+Select **Cloud AI** before beginning a new conversation. The website loads Puter’s browser integration. If required, choose **Connect Puter** and complete the sign-in window. The app requests GPT-5 mini through your account. Provider availability, account limits and possible charges apply. Review your allowance before sending requests.
 
-In a configured live conversation, a useful follow-up might be, “Turn the study planner into a weekend project for a student who knows React. Which three features should I build first?” This gives the provider a goal, a time limit and a starting skill level.
+Cloud AI sends recent conversation text and any included attachments to the provider. Only share material you have permission to submit. You never need to paste an API key into the message box. Switching modes starts a fresh conversation, so save any work you want to keep first.
 
-### Learn something
+## Using the tools
 
-The second card asks for a simple explanation of a tricky concept. The sample reply suggests starting with a familiar analogy, working through an example and then explaining the idea in your own words.
+The app checks each message for a supported command before asking a model. Here are a few examples to adapt.
 
-For a more specific live example, ask, “Explain the difference between a queue and a stack using a college canteen.” Follow up with a request for a short code example. This is a useful way to explore how the live route carries recent conversation context between turns.
+| Message | Result |
+| --- | --- |
+| Calculate (120 + 80) / 4 | Evaluates the expression and returns 50 |
+| Convert 2.5 kg to g | Converts the weight to 2,500 grams |
+| Convert 90 minutes to hours | Returns 1.5 hours |
+| Word count: One small step | Counts three words and reports the character count |
+| Add task: Submit report | Appends an unchecked item |
+| Complete task 1 | Marks the first item done |
+| Show my tasks | Displays the current numbered list |
 
-### Find the words
+The calculator uses a small expression parser. Conversions use a table of supported units for length, weight, time and volume. The date and time come from your device clock. A question outside those patterns may go to the selected AI model, so check the label above the reply when a precise result matters.
 
-The third card asks for help writing a thoughtful message. The demo returns a short example of checking in with someone. In live mode, you can provide a situation and specify how formal, friendly or concise the result should be.
+For a more open-ended plan, ask **Make a numbered list of five things to review before a React interview.** When the reply contains short numbered or bulleted entries, choose **Add to tasks** to import them. The app skips labels already on your list. You decide whether to import suggestions. A generated sentence cannot trigger a task command by itself.
 
-A prompt such as “Write a two-sentence thank-you message after an internship interview” gives the model enough direction to produce a first draft. You can then ask it to shorten the wording or adjust the tone.
+The checklist holds up to 100 items of 200 characters each. Browser storage keeps it between visits when available. Clearing site data clears that copy. Use **Download checklist** for a text file with completed and pending items marked. On native builds, the list lasts for the current session.
 
-## What happens in demo mode
+## Working with text and files
 
-The [chat screen](src/app/index.tsx) contains a small function that checks the entered text for groups of keywords. Terms related to projects or brainstorming select the first example. Words about learning and explanations select the second. Writing and messaging terms select the third.
+On the website, use the plus button beside the message box to attach a short text file. Supported choices include plain text, Markdown, CSV, JSON and small JavaScript, TypeScript or Python snippets. Keep the file within 20 KB and 3,000 characters. For a long document, select the relevant section first. Images and scanned PDFs need text extraction elsewhere.
 
-When none of those groups match, the app explains that the message has been added to the preview and suggests trying a starter prompt. The result is predictable, which makes this mode useful for checking the conversation layout without consuming provider requests.
+For a direct lookup, try **What is the deadline?** with a file containing “The deadline is Tuesday.” If a single matching definition is present, the app quotes the answer directly. **Count words** also works on an attachment. More complex requests go to the selected model.
 
-Try asking the same question twice or changing a single keyword. You may see the same answer because the examples come from a fixed set. A follow-up such as “Explain the second idea” needs live mode if you want an answer that interprets what came before.
+Try attaching a paragraph of meeting notes and asking **List the deadlines mentioned in these notes. Include the exact phrase for each deadline.** Compare the answer with the original. Attached text becomes part of the conversation and may appear in saved transcripts. Remove private details before sharing an export.
 
-## Writing, reading and resetting a conversation
+Use **Copy** for a single response, **Download** for a text copy or **Save chat** for the whole thread. Chat history stays in memory for the current page. Refreshing, switching modes or selecting **New chat** clears it. The separate task list can survive all three actions in the same browser.
 
-The composer supports multiline text and limits each new message to 4,000 characters. It trims leading and trailing whitespace and ignores an empty submission. On the web, Enter sends the current message and Shift+Enter creates a new line. On a phone, use the send button.
+## Recovering from an interruption
 
-The app displays your message as soon as you send it. During a live request, the send control prevents another submission from starting in parallel. The conversation scrolls toward the latest content as the message list grows.
+Choose **Stop** to interrupt a long response. **Retry reply** reuses the question after a failure. **Regenerate** requests another answer to the most recent AI prompt. Device AI uses deterministic generation, so changing the instructions can be more effective than regenerating the same prompt.
 
-**New chat** clears the conversation, draft and error state. If a response is still pending, the app cancels the current request. It also checks which request owns a response before adding that response to the conversation. This keeps a late answer from an earlier thread out of your next chat.
+If the device download stalls, check the connection and available memory. Closing unused tabs can help on a phone. If the cloud sign-in window fails to open, check the browser’s popup settings. A provider usage limit may require waiting or switching modes. Stopping the display of a cloud answer cannot reverse usage already incurred.
 
-Messages are held in application memory. Reloading the page resets the thread. Copy any text you want to keep before refreshing, switching modes or starting a new conversation.
+## Interface and platforms
 
-## How a live reply travels through the app
+The web interface pairs a warm paper background with dark green controls, serif headings and a subtle grain. Starter cards stack on narrow screens and sit side by side on wider screens. The page follows the system’s light or dark appearance. The [layout](src/app/_layout.tsx) and [responsive hooks](src/hooks) handle screen changes and safe areas.
+
+The public Render site is a static Expo export. The browser handles device inference and the optional Puter connection. Native builds retain the separate server route for model replies and offer a link to the web version. The assistant can prepare a message, suggest code or organize tasks inside the app. It has no access to your inbox, calendar, computer or external accounts to carry out those actions.
+
+## Optional server integration
 
 1. **The interface prepares the conversation.** It adds the latest user message and selects up to 39 recent messages. Each entry sent to the server contains a role and text. Screen-specific identifiers stay in the client.
 2. **The server validates the request.** The [Expo API route](src/app/api/chat+api.ts) checks the request size, message count, roles and text. The final message must come from the user.
@@ -73,26 +87,6 @@ Messages are held in application memory. Reloading the page resets the thread. C
 
 The history limit counts individual messages, including both speakers. A long conversation can remain visible on screen even when its earliest entries have fallen outside the provider request. Restating an important detail can help when returning to an older topic.
 
-## Errors and recovery
+## Verification
 
-The app distinguishes between several kinds of failure. A missing provider configuration produces a setup message. A busy provider or usage limit produces a suggestion to try later. An incomplete answer, an empty response and a connection timeout also have dedicated handling.
-
-The server gives the upstream request 45 seconds. The client allows 55 seconds for its own request, leaving time for the server to return an error. If a reply fails, **Retry reply** sends the existing conversation again without creating a duplicate user message.
-
-For example, if the connection drops after you send a question, the question remains visible. Once connectivity returns, choose Retry reply. If the error concerns missing server configuration, retrying alone will leave the same problem in place. Demo mode remains available for exploring the interface.
-
-## Cross-platform interface
-
-The layout adjusts to the available space. On compact screens, starter cards stack vertically and the new conversation button uses a shorter label. Wider screens arrange the suggestions in a row. Light and dark palettes follow the device’s colour scheme.
-
-The screen uses safe-area spacing and platform-specific keyboard handling. Accessible labels identify the message input, send action and new chat control. The [app layout](src/app/_layout.tsx), [shared components](src/components) and [layout hooks](src/hooks) show how the project organizes common behavior and platform-specific differences.
-
-## Testing and deployment boundaries
-
-The [API tests](tests/chat-api.test.mjs) use simulated provider responses to exercise successful replies, missing credentials, invalid messages, refusals, incomplete output, network failures and provider selection. This lets contributors check error handling without sending conversation data to an external model during those tests.
-
-Live mode sends the selected conversation history to the configured provider. API keys belong on the server. Demo replies are generated inside the app. Neither mode provides a permanent conversation archive or synchronization across devices.
-
-A hosted live version needs a server capable of running the API route. The current project does not include user authentication or shared rate limiting, so those controls remain priorities before exposing a paid provider to public traffic.
-
-The [development notes](https://github.com/AchintyaMishra10/AI-Chatbot/blob/2ef9a1ea5319f5231a46d1238b4678ee8391b0e0/README.md) contain the original setup, environment configuration and platform checks for contributors.
+The [tool tests](tests/actions.test.mjs) cover expression handling, conversions, checklist changes and importing generated lists. The [API tests](tests/chat-api.test.mjs) use simulated provider responses to exercise message validation, refusals, incomplete answers, provider selection and network failures. These checks can run without sending private prompts to a provider. The [browser checks](tests/web-hydration.cjs) cover responsive controls, colour schemes and resizing.

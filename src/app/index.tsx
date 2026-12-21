@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -13,7 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCompactLayout } from '@/hooks/use-compact-layout';
-import { listEntries, runAction, type Item } from '@/lib/actions';
+import { fileAction, listEntries, runAction, type Item } from '@/lib/actions';
 import { answer, loadCloud, signIn, stopWorker, type Mode, type Turn } from '@/lib/assistant';
 
 const web = Platform.OS === 'web';
@@ -196,10 +197,16 @@ export default function HomeScreen() {
   function send(raw = draft) {
     if (job.current || consent || !raw.trim()) return;
     const text = raw.trim(),
-      result = file ? null : runAction(text, items);
+      result = file ? fileAction(text, file) : runAction(text, items);
     const history: Turn[] = [
       ...messages,
-      { role: 'user', text: file ? text + '\n\nAttached text:\n' + file : text, tool: !!result },
+      {
+        role: 'user',
+        text: file
+          ? 'Source text:\n' + file + '\n\nUse the source above to answer this request:\n' + text
+          : text,
+        tool: !!result,
+      },
     ];
     setError('');
     setNotice('');
@@ -341,6 +348,8 @@ export default function HomeScreen() {
           {!list && (
             <View style={[s.row, { paddingVertical: 10, justifyContent: 'space-between' }]}>
               <View style={[s.row, { gap: 4 }]}>
+                {!web &&
+                  link('Open web AI', () => void Linking.openURL('https://mishirji-chat.onrender.com'))}
                 {modes.map((x) => (
                   <Pressable
                     key={x}

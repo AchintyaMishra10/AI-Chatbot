@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runAction, calculate, listEntries } from '../src/lib/actions.ts';
+import { fileAction, runAction, calculate, listEntries } from '../src/lib/actions.ts';
 test('arithmetic, expression validation and unit conversion', () => {
   assert.equal(calculate('2*(3+4)^2'), 98);
   assert.equal(calculate('3 + 2 * 4'), 11);
@@ -30,4 +30,13 @@ test('only imports list labels and ignores duplicates', () => {
     'Read',
     'Write, revise',
   ]);
+});
+test('file facts are quoted and conflicting statements are not guessed', () => {
+  assert.equal(
+    fileAction('What is the deadline?', 'The deadline is Tuesday. Bring ID.').text,
+    'From your file\n“Tuesday.”',
+  );
+  assert.equal(fileAction('Who is the lead?', 'The lead is Alex. The lead is Pat.'), null);
+  assert.match(fileAction('Count words', 'one two three').text, /^3 words/);
+  assert.equal(fileAction('Summarize this', 'Any source.'), null);
 });

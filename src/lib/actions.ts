@@ -162,3 +162,26 @@ export function listEntries(text: string): string[] {
     ),
   ];
 }
+
+// Quote an explicit definition when the file supplies one unambiguous match.
+export function fileAction(request: string, source: string): Result | null {
+  if (
+    /^(?:please )?(?:count (?:the )?words|word count|how many words)(?: (?:are )?in (?:this|the)(?: attached)? (?:file|text|document))?\??$/i.test(
+      request,
+    )
+  )
+    return {
+      text: source.trim().split(/\s+/).length + ' words · ' + Array.from(source).length + ' characters',
+    };
+  const question = request.match(
+    /^(?:what|who) (is|are|was|were) (?:the )?([^?\n]+)\?(?:\s*Answer in \w+ words\.?)?$/i,
+  );
+  if (!question) return null;
+  const prefix = (question[2].trim() + ' ' + question[1] + ' ').toLowerCase();
+  const matches = source
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((x) => x.trim().replace(/^(?:the |[-*] )/i, ''))
+    .filter((x) => x.toLowerCase().startsWith(prefix));
+  if (matches.length !== 1) return null;
+  return { text: 'From your file\n“' + matches[0].slice(prefix.length) + '”' };
+}
