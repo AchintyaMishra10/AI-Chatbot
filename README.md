@@ -18,7 +18,7 @@ Finally, try **Write a thank-you email after a web development interview. Mentio
 | --- | --- | --- |
 | Direct chat (default) | Everyday questions and follow-ups | Just type and send |
 | Built-in tools | Arithmetic, unit conversions, checklists, word counts, local date and time | The loaded app |
-| Device AI | Short drafts, questions and experiments with a small model | A compatible browser, memory and an initial download |
+| Offline AI | Short drafts, questions and experiments with a small model | A compatible browser, memory and an initial download |
 | Cloud AI | More demanding writing, programming and reasoning requests | Internet access and a Puter account with available usage |
 
 ### Direct chat
@@ -27,11 +27,13 @@ Open the link, type a message and press Enter or tap the arrow. You can also tap
 
 For AI replies, recent messages and attached text go to the chat server. Avoid sharing secrets. The service processes one generation at a time, clears its model context between requests and relies on your browser to supply recent conversation history. Open **Chat options** for other modes. Switching starts a new chat.
 
-### Device AI
+### Offline AI
 
-Choose **Device AI** for local generation. When a question first needs the model, the app asks before downloading about 540 MB of model and runtime files. Choose **Download and answer** on a suitable connection. You can cancel and continue using the built-in tools. A desktop or laptop with free memory is a good place to try the first download.
+Choose **Enable offline AI · 240 MB** on the start screen while connected to Wi-Fi. Keep the tab open until the app confirms that offline AI is ready. Reopen the same URL in the same browser, including when you are offline. The site remembers this choice. Use the mode menu to switch back to Direct chat.
 
-The browser runs [Qwen2.5-0.5B-Instruct](https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct) through Transformers.js in a separate worker. The worker sends progress updates and streams the answer back to the page. Your device does the computation. Speed depends on the processor, available memory and length of the conversation. Browser storage policies determine whether downloaded files can be reused later.
+The first setup saves the app, [Wllama](https://github.com/ngxson/wllama) and the same small LiquidAI model that runs on the server. The browser verifies the downloaded model and runtime before caching them. Questions and replies in this mode stay on the device. No Render instance hours are needed to generate replies. The page must be open while generating an answer.
+
+Install on each device you use. Private browsing, clearing site data or browser storage eviction can remove the saved files. If that happens, reconnect and download them again. A compatible browser with service workers, WebAssembly and sufficient free memory is required.
 
 This is a compact model. It can lose track of details or give an incorrect answer with confidence. Short prompts with a concrete outcome usually work best. For example, give it a sentence and ask for a shorter version. If the response misses something, quote the relevant line and ask about that line directly. Check facts, dates and generated code before using them.
 
@@ -73,7 +75,7 @@ Use **Copy** for a single response, **Download** for a text copy or **Save chat*
 
 ## Recovering from an interruption
 
-Choose **Stop** to interrupt a long response. **Retry reply** reuses the question after a failure. **Regenerate** requests another answer to the most recent AI prompt. Device AI uses deterministic generation, so changing the instructions can be more effective than regenerating the same prompt.
+Choose **Stop** to interrupt a long response. **Retry reply** reuses the question after a failure. **Regenerate** requests another answer to the most recent AI prompt. For a different result, try adding a specific example to your instructions.
 
 If the device download stalls, check the connection and available memory. Closing unused tabs can help on a phone. If the cloud sign-in window fails to open, check the browser’s popup settings. A provider usage limit may require waiting or switching modes. Stopping the display of a cloud answer cannot reverse usage already incurred.
 

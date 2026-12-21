@@ -82,6 +82,11 @@ export default function HomeScreen() {
   useEffect(() => {
     if (web)
       try {
+        if (localStorage.getItem('mishirji.offline') === 'ready') {
+          setAllowDownload(true);
+          if (localStorage.getItem('mishirji.preferLocal') !== 'no' || !navigator.onLine)
+            setMode('Device');
+        }
         const saved = JSON.parse(localStorage.getItem('mishirji.checklist') || '[]');
         if (
           Array.isArray(saved) &&
@@ -128,6 +133,10 @@ export default function HomeScreen() {
       reset();
       stopWorker();
       setMode(next);
+      if (web)
+        try {
+          localStorage.setItem('mishirji.preferLocal', next === 'Device' ? 'yes' : 'no');
+        } catch {}
     }
     if (next === 'Cloud') {
       setCloud('loading');
@@ -146,18 +155,30 @@ export default function HomeScreen() {
       await signIn();
       setCloud('ready');
     } catch {
-      setError('Sign-in did not finish. Allow the Puter popup or use Device AI.');
+      setError('Sign-in did not finish. Allow the Puter popup or use Offline AI.');
     }
   }
-  async function reply(history: Turn[], approved = allowDownload) {
+  async function enableOffline() {
+    if (job.current) return;
+    setOptions(false);
+    setMode('Device');
+    setConsent(false);
+    setError('');
+    setAllowDownload(true);
+    try {
+      localStorage.setItem('mishirji.preferLocal', 'yes');
+    } catch {}
+    await reply(messages.at(-1)?.role === 'user' ? messages : [], true, 'Device');
+  }
+  async function reply(history: Turn[], approved = allowDownload, selected = mode) {
     if (job.current) return;
     setError('');
     setNotice('');
-    if (mode === 'Device' && !approved) {
+    if (selected === 'Device' && !approved) {
       setConsent(true);
       return;
     }
-    if (mode === 'Cloud' && cloud !== 'ready') {
+    if (selected === 'Cloud' && cloud !== 'ready') {
       setError('Connect Puter, then retry your message.');
       return;
     }
@@ -167,10 +188,10 @@ export default function HomeScreen() {
     setPartial('');
     const timeout = setTimeout(
       () => active.abort(),
-      mode === 'Device' ? 600000 : mode === 'Direct' ? 245000 : 75000,
+      selected === 'Device' ? 600000 : selected === 'Direct' ? 245000 : 75000,
     );
     const waking = setTimeout(() => {
-      if (mode === 'Direct' && job.current === active)
+      if (selected === 'Direct' && job.current === active)
         setStatus((prev) =>
           prev === 'Thinking…' ? 'Starting chat… The first reply may take a minute.' : prev,
         );
@@ -182,7 +203,7 @@ export default function HomeScreen() {
     );
     try {
       const text = await Promise.race([
-        answer(mode, history, active.signal, (label, part) => {
+        answer(selected, history, active.signal, (label, part) => {
           if (job.current === active) {
             setStatus(label);
             if (part) setPartial(part);
@@ -190,6 +211,10 @@ export default function HomeScreen() {
         }),
         cancel,
       ]);
+      if (job.current === active && !history.length) {
+        setNotice('Offline AI is ready. This browser will use it automatically.');
+        return;
+      }
       if (job.current === active) setMessages([...history, { role: 'assistant', text }]);
     } catch (e) {
       if (job.current === active)
@@ -365,7 +390,13 @@ export default function HomeScreen() {
                   link('Open web AI', () => void Linking.openURL('https://mishirji-chat.onrender.com'))}
                 {web &&
                   link(
-                    options ? 'Close options' : mode === 'Direct' ? 'Chat options' : mode + ' AI ▾',
+                    options
+                      ? 'Close options'
+                      : mode === 'Direct'
+                        ? 'Chat options'
+                        : mode === 'Device'
+                          ? 'Offline AI ▾'
+                          : mode + ' AI ▾',
                     () => setOptions(!options),
                   )}
                 {options &&
@@ -384,7 +415,7 @@ export default function HomeScreen() {
                       ]}
                     >
                       <Text style={{ fontSize: 13, color: x === mode ? c.ink : c.text }}>
-                        {x === 'Direct' ? 'Direct chat' : x + ' AI'}
+                        {x === 'Direct' ? 'Direct chat' : x === 'Device' ? 'Offline AI' : x + ' AI'}
                       </Text>
                     </Pressable>
                   ))}
@@ -497,9 +528,15 @@ export default function HomeScreen() {
                     </View>
                     <Text style={[s.note, { color: c.muted }]}>
                       {mode === 'Direct'
-                        ? 'Just type and send. The first reply may take a minute if the server is asleep.'
+                        ? 'Type and send, or save the model here to chat without a server.'
                         : 'Switching AI starts a fresh chat.'}
                     </Text>
+                    {mode === 'Direct' &&
+                      !busy &&
+                      link(
+                        allowDownload ? 'Use offline AI' : 'Enable offline AI · 240 MB',
+                        () => void enableOffline(),
+                      )}
                   </View>
                 )}
                 {messages.map(bubble)}
@@ -523,8 +560,8 @@ export default function HomeScreen() {
               {consent && (
                 <View style={[s.card, { borderColor: c.border, backgroundColor: c.surface }]}>
                   <Text style={{ color: c.text, lineHeight: 21 }}>
-                    Device AI downloads a small language model (about 540 MB including runtime) on first
-                    use. Your prompt stays in this browser. Use Wi-Fi and keep this tab open.
+                    Offline AI saves the model and app in your browser (about 240 MB) on first use. Your
+                    prompt stays in this browser. Use Wi-Fi and keep this tab open.
                   </Text>
                   <View style={s.row}>
                     {link('Download and answer', () => {
@@ -544,6 +581,11 @@ export default function HomeScreen() {
                 <View accessibilityRole="alert" style={{ gap: 4 }}>
                   <Text style={{ color: c.text }}>{error}</Text>
                   {last?.role === 'user' && link('Retry reply', () => void reply(messages))}
+                  {mode === 'Direct' &&
+                    link(
+                      allowDownload ? 'Answer offline' : 'Download & answer offline · 240 MB',
+                      () => void enableOffline(),
+                    )}
                 </View>
               )}
               {busy && (
@@ -552,6 +594,12 @@ export default function HomeScreen() {
                     {status}
                   </Text>
                   {link('Stop', stop)}
+                  {mode === 'Direct' &&
+                    !partial &&
+                    link(allowDownload ? 'Answer offline' : 'Answer offline · 240 MB', () => {
+                      stop();
+                      void enableOffline();
+                    })}
                 </View>
               )}
               {!!notice && <Text style={[s.note, { color: c.muted }]}>{notice}</Text>}
@@ -616,7 +664,7 @@ export default function HomeScreen() {
                 {mode === 'Direct'
                   ? 'Chat and files go to Mishirji on Render'
                   : mode === 'Device'
-                    ? 'Qwen 0.5B · On device'
+                    ? 'Offline AI · On this device'
                     : mode === 'Cloud'
                       ? 'Puter · Cloud usage limits apply'
                       : 'Server · Provider access required'}{' '}

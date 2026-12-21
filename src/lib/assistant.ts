@@ -28,7 +28,7 @@ export function loadCloud() {
     const fail = () => {
       sdk = undefined;
       script.remove();
-      reject(Error('Cloud AI did not load. Check your connection or use Device AI.'));
+      reject(Error('Cloud AI did not load. Check your connection or use Offline AI.'));
     };
     const timeout = setTimeout(fail, 20000);
     script.onload = () => {
@@ -105,7 +105,7 @@ async function directAnswer(history: Turn[], signal: AbortSignal, update: Update
   if (res?.status === 413) throw Error('Please shorten the message or attachment and try again.');
   if (res?.status === 429) throw Error('Chat is busy. Retry in a moment.');
   if (!res?.ok || !res.body || !res.headers.get('content-type')?.includes('ndjson'))
-    throw Error('Chat could not connect. Retry in a moment or choose Device AI in chat options.');
+    throw Error('Chat could not connect. Retry in a moment or choose Offline AI in chat options.');
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '',
@@ -148,7 +148,7 @@ export async function answer(
       signal,
     });
     if (!res.headers.get('content-type')?.includes('json'))
-      throw Error('No chat server here. Try Device AI or Cloud AI on the website.');
+      throw Error('No chat server here. Try Offline AI or Cloud AI on the website.');
     const body = await res.json();
     if (!res.ok || !body.text) throw Error(body.error || 'No reply received.');
     return body.text;
@@ -160,9 +160,17 @@ export async function answer(
     const reply = await p.ai.chat(context(history, 32000), { model: 'gpt-5-mini' });
     const content = reply?.message?.content;
     const text = Array.isArray(content) ? content.map((x) => x.text).join('\n') : content;
-    if (!text?.trim()) throw Error('No cloud reply. Check your Puter allowance or use Device AI.');
+    if (!text?.trim()) throw Error('No cloud reply. Check your Puter allowance or use Offline AI.');
     return text.trim();
   }
+  if (!navigator.serviceWorker || !window.caches)
+    throw Error('Offline chat needs a browser with website storage enabled.');
+  if (!navigator.serviceWorker.controller) {
+    update('Saving the chat application…');
+    const registration = await navigator.serviceWorker.register('/offline.js');
+    if (!registration.active) await navigator.serviceWorker.ready;
+  }
+  if (signal.aborted) throw Error('Stopped');
   return new Promise((resolve, reject) => {
     const w = (worker ??= new Worker('/inference.js', { type: 'module' }));
     let partial = '';
@@ -174,6 +182,16 @@ export async function answer(
     w.onerror = () => fail('The model worker could not start. Try an updated browser or Cloud AI.');
     w.onmessage = ({ data }) => {
       if (data.error) return fail(data.error);
+      if (data.ready) {
+        try {
+          localStorage.setItem('mishirji.offline', 'ready');
+        } catch {}
+        if (!history.length) {
+          w.onmessage = null;
+          resolve('');
+          return;
+        }
+      }
       if (data.progress) update(data.progress);
       if (data.chunk) {
         partial += data.chunk;
@@ -184,7 +202,7 @@ export async function answer(
         resolve(data.text);
       }
     };
-    update('Preparing Device AI…');
-    w.postMessage(context(history, 8000));
+    update('Preparing Offline AI…');
+    w.postMessage(history.length ? context(history, 8000) : []);
   });
 }
