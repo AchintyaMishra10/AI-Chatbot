@@ -1,5 +1,5 @@
 export type Turn = { role: 'user' | 'assistant'; text: string; tool?: boolean };
-export type Mode = 'Device' | 'Cloud' | 'Server';
+export type Mode = 'Direct' | 'Device' | 'Cloud' | 'Server';
 type Update = (status: string, partial?: string) => void;
 type Chat = { role: string; content: string };
 const instruction =
@@ -71,12 +71,75 @@ function context(history: Turn[], budget: number) {
     ...chat,
   ];
 }
+const directURL = 'https://mishirji-direct.onrender.com';
+async function directAnswer(history: Turn[], signal: AbortSignal, update: Update) {
+  let budget = 12000;
+  const messages: Turn[] = [];
+  for (const { role, text } of history.slice(-39).reverse()) {
+    if (text.length > budget) break;
+    budget -= text.length;
+    messages.unshift({ role, text });
+  }
+  let res: Response | undefined;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (signal.aborted) throw Error('Stopped');
+    if (attempt) {
+      update(
+        res?.status === 429 ? 'Waiting for the previous reply to finish…' : 'Waking up the chat server…',
+      );
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1800));
+      if (signal.aborted) throw Error('Stopped');
+    }
+    try {
+      res = await fetch(directURL + '/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages }),
+        signal,
+      });
+    } catch {
+      res = undefined;
+    }
+    if (res && ![429, 502, 503, 504].includes(res.status)) break;
+  }
+  if (res?.status === 413) throw Error('Please shorten the message or attachment and try again.');
+  if (res?.status === 429) throw Error('Chat is busy. Retry in a moment.');
+  if (!res?.ok || !res.body || !res.headers.get('content-type')?.includes('ndjson'))
+    throw Error('Chat could not connect. Retry in a moment or choose Device AI in chat options.');
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '',
+    text = '';
+  try {
+    while (true) {
+      const next = await reader.read();
+      if (next.done) break;
+      buffer += decoder.decode(next.value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop()!;
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line);
+        if (event.done && text.trim()) return text.trim();
+        if (typeof event.chunk === 'string') {
+          text += event.chunk;
+          update('Writing…', text);
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  throw Error('The reply was interrupted. Please retry.');
+}
+
 export async function answer(
   mode: Mode,
   history: Turn[],
   signal: AbortSignal,
   update: Update,
 ): Promise<string> {
+  if (mode === 'Direct') return directAnswer(history, signal, update);
   if (mode === 'Server') {
     const res = await fetch('/api/chat', {
       method: 'POST',

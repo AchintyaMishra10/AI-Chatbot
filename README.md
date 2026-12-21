@@ -10,19 +10,26 @@ Start with **Create a checklist: Review notes, Walk, Prepare slides**. Open **Ta
 
 Next, ask **Calculate 18% of 2250**. You should see 405. Change the amount or try a different expression. The calculator evaluates the numbers you give it. You can use parentheses to make the order of operations clear.
 
-Finally, choose an AI mode and try **Write a thank-you email after a web development interview. Mention our conversation about mobile accessibility. Keep it under 80 words.** Read the result and ask **Make the opening warmer and drop the last sentence.** Keeping the follow-up in the same chat gives the model the original draft to work with.
+Finally, try **Write a thank-you email after a web development interview. Mention our conversation about mobile accessibility. Keep it under 80 words.** Read the result and ask **Make the opening warmer and drop the last sentence.** Keeping the follow-up in the same chat gives the model the original draft to work with.
 
 ## Choosing how to get an answer
 
 | Option | Good for | What you need |
 | --- | --- | --- |
+| Direct chat (default) | Everyday questions and follow-ups | Just type and send |
 | Built-in tools | Arithmetic, unit conversions, checklists, word counts, local date and time | The loaded app |
 | Device AI | Short drafts, questions and experiments with a small model | A compatible browser, memory and an initial download |
 | Cloud AI | More demanding writing, programming and reasoning requests | Internet access and a Puter account with available usage |
 
+### Direct chat
+
+Open the link, type a message and press Enter or tap the arrow. You can also tap a suggested prompt to send it. No account, key or model download is required. Direct chat uses [LFM2.5-350M](https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF) on a [Render service](direct/server.mjs). The first answer after inactivity can take a minute. This small model handles short requests best and can make mistakes.
+
+For AI replies, recent messages and attached text go to the chat server. Avoid sharing secrets. The service processes one generation at a time, clears its model context between requests and relies on your browser to supply recent conversation history. Open **Chat options** for other modes. Switching starts a new chat.
+
 ### Device AI
 
-Device AI is selected when the website opens. When a question first needs the model, the app asks before downloading about 540 MB of model and runtime files. Choose **Download and answer** on a suitable connection. You can cancel and continue using the built-in tools. A desktop or laptop with free memory is a good place to try the first download.
+Choose **Device AI** for local generation. When a question first needs the model, the app asks before downloading about 540 MB of model and runtime files. Choose **Download and answer** on a suitable connection. You can cancel and continue using the built-in tools. A desktop or laptop with free memory is a good place to try the first download.
 
 The browser runs [Qwen2.5-0.5B-Instruct](https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct) through Transformers.js in a separate worker. The worker sends progress updates and streams the answer back to the page. Your device does the computation. Speed depends on the processor, available memory and length of the conversation. Browser storage policies determine whether downloaded files can be reused later.
 
@@ -74,7 +81,7 @@ If the device download stalls, check the connection and available memory. Closin
 
 The web interface pairs a warm paper background with dark green controls, serif headings and a subtle grain. Starter cards stack on narrow screens and sit side by side on wider screens. The page follows the system’s light or dark appearance. The [layout](src/app/_layout.tsx) and [responsive hooks](src/hooks) handle screen changes and safe areas.
 
-The public Render site is a static Expo export. The browser handles device inference and the optional Puter connection. Native builds retain the separate server route for model replies and offer a link to the web version. The assistant can prepare a message, suggest code or organize tasks inside the app. It has no access to your inbox, calendar, computer or external accounts to carry out those actions.
+The public site pairs a static Expo export with a separate streaming chat service. The browser handles device inference and the optional Puter connection. Native builds retain the separate server route for model replies and offer a link to the web version. The assistant can prepare a message, suggest code or organize tasks inside the app. It has no access to your inbox, calendar, computer or external accounts to carry out those actions.
 
 ## Optional server integration
 

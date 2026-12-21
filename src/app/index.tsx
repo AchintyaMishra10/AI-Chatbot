@@ -27,7 +27,7 @@ const suggestions = [
 const modes: Mode[] = web
   ? process.env.EXPO_PUBLIC_SERVER_CHAT === 'yes'
     ? ['Device', 'Cloud', 'Server']
-    : ['Device', 'Cloud']
+    : ['Direct', 'Device', 'Cloud']
   : ['Server'];
 
 function persist(items: Item[]) {
@@ -62,6 +62,7 @@ export default function HomeScreen() {
         ink: '#fffcf2',
         wash: '#e8ecdf',
       };
+  const [options, setOptions] = useState(false);
   const [mode, setMode] = useState<Mode>(modes[0]);
   const [cloud, setCloud] = useState<'idle' | 'loading' | 'connect' | 'ready'>('idle');
   const [draft, setDraft] = useState(''),
@@ -121,6 +122,7 @@ export default function HomeScreen() {
     input.current?.focus();
   }
   async function choose(next: Mode) {
+    setOptions(false);
     if (next === mode && cloud !== 'idle') return;
     if (next !== mode) {
       reset();
@@ -163,7 +165,16 @@ export default function HomeScreen() {
     job.current = active;
     setStatus('Thinking…');
     setPartial('');
-    const timeout = setTimeout(() => active.abort(), mode === 'Device' ? 600000 : 75000);
+    const timeout = setTimeout(
+      () => active.abort(),
+      mode === 'Device' ? 600000 : mode === 'Direct' ? 245000 : 75000,
+    );
+    const waking = setTimeout(() => {
+      if (mode === 'Direct' && job.current === active)
+        setStatus((prev) =>
+          prev === 'Thinking…' ? 'Starting chat… The first reply may take a minute.' : prev,
+        );
+    }, 5000);
     const cancel = new Promise<never>((_, reject) =>
       active.signal.addEventListener('abort', () => reject(Error('Request timed out. You can retry.')), {
         once: true,
@@ -187,6 +198,7 @@ export default function HomeScreen() {
         );
     } finally {
       clearTimeout(timeout);
+      clearTimeout(waking);
       if (job.current === active) {
         job.current = null;
         setStatus('');
@@ -196,6 +208,7 @@ export default function HomeScreen() {
   }
   function send(raw = draft) {
     if (job.current || consent || !raw.trim()) return;
+    setOptions(false);
     const text = raw.trim(),
       result = file ? fileAction(text, file) : runAction(text, items);
     const history: Turn[] = [
@@ -350,23 +363,31 @@ export default function HomeScreen() {
               <View style={[s.row, { gap: 4 }]}>
                 {!web &&
                   link('Open web AI', () => void Linking.openURL('https://mishirji-chat.onrender.com'))}
-                {modes.map((x) => (
-                  <Pressable
-                    key={x}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: x === mode }}
-                    onPress={() => void choose(x)}
-                    style={[
-                      s.pill,
-                      {
-                        backgroundColor: x === mode ? c.accent : 'transparent',
-                        borderColor: x === mode ? c.accent : c.border,
-                      },
-                    ]}
-                  >
-                    <Text style={{ fontSize: 13, color: x === mode ? c.ink : c.text }}>{x} AI</Text>
-                  </Pressable>
-                ))}
+                {web &&
+                  link(
+                    options ? 'Close options' : mode === 'Direct' ? 'Chat options' : mode + ' AI ▾',
+                    () => setOptions(!options),
+                  )}
+                {options &&
+                  modes.map((x) => (
+                    <Pressable
+                      key={x}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: x === mode }}
+                      onPress={() => void choose(x)}
+                      style={[
+                        s.pill,
+                        {
+                          backgroundColor: x === mode ? c.accent : 'transparent',
+                          borderColor: x === mode ? c.accent : c.border,
+                        },
+                      ]}
+                    >
+                      <Text style={{ fontSize: 13, color: x === mode ? c.ink : c.text }}>
+                        {x === 'Direct' ? 'Direct chat' : x + ' AI'}
+                      </Text>
+                    </Pressable>
+                  ))}
               </View>
               {messages.length > 0 &&
                 link(
@@ -444,7 +465,7 @@ export default function HomeScreen() {
                       What’s on your mind?
                     </Text>
                     <Text style={{ fontSize: 16, lineHeight: 24, color: c.muted }}>
-                      Write, learn or get something off your list.
+                      Ask a question, write a draft or make a plan.
                     </Text>
                     <View style={{ flexDirection: compact ? 'column' : 'row', gap: 10, marginTop: 10 }}>
                       {suggestions.map(([no, title, prompt]) => (
@@ -452,8 +473,8 @@ export default function HomeScreen() {
                           key={title}
                           accessibilityRole="button"
                           onPress={() => {
-                            setDraft(prompt);
-                            input.current?.focus();
+                            if (!draft && !file) send(prompt);
+                            else input.current?.focus();
                           }}
                           style={[
                             s.card,
@@ -475,8 +496,9 @@ export default function HomeScreen() {
                       ))}
                     </View>
                     <Text style={[s.note, { color: c.muted }]}>
-                      Tools work instantly. Try “Convert 5 km to miles”, “Add task: Study” or “Count
-                      words: One small step”. Switching AI starts a fresh chat.
+                      {mode === 'Direct'
+                        ? 'Just type and send. The first reply may take a minute if the server is asleep.'
+                        : 'Switching AI starts a fresh chat.'}
                     </Text>
                   </View>
                 )}
@@ -591,11 +613,13 @@ export default function HomeScreen() {
                 </Pressable>
               </View>
               <Text style={[s.note, { color: c.muted, textAlign: 'center', paddingVertical: 10 }]}>
-                {mode === 'Device'
-                  ? 'Qwen 0.5B · On device'
-                  : mode === 'Cloud'
-                    ? 'Puter · Cloud usage limits apply'
-                    : 'Server · Provider access required'}{' '}
+                {mode === 'Direct'
+                  ? 'Chat and files go to Mishirji on Render'
+                  : mode === 'Device'
+                    ? 'Qwen 0.5B · On device'
+                    : mode === 'Cloud'
+                      ? 'Puter · Cloud usage limits apply'
+                      : 'Server · Provider access required'}{' '}
                 · AI can make mistakes.
               </Text>
             </>
