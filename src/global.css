@@ -7,3 +7,35 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/* A faint paper grain, made of noise rather than colour transitions. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #f8f5ec;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23827360' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+}
+[role='button']:hover {
+  opacity: 0.8;
+}
+[role='button']:focus-visible {
+  outline: 2px solid #b16b44;
+  outline-offset: 2px;
+}
+@media (prefers-color-scheme: dark) {
+  html,
+  body,
+  #root {
+    background: #18211d;
+  }
+}
